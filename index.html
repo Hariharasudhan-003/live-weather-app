@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Weather &amp; City Info App | Hariharasudhan</title>
+    <meta
+      name="description"
+      content="API-driven Live Weather & City Info dashboard by Hariharasudhan — real-time weather, humidity, wind, 24-hour curve, 7-day forecast, city metadata, and JSON inspector."
+    />
+
+    <!-- Google Fonts: Outfit & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Font Awesome Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+    <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+
+    <!-- Header -->
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a href="#" class="brand">
+          <span class="brand-icon"><i class="fa-solid fa-cloud-sun"></i></span>
+          <div>
+            <div class="brand-title">
+              SkyPulse<span class="accent">.py</span>
+            </div>
+            <div class="brand-sub">Automated Live Weather &amp; City Info</div>
+          </div>
+        </a>
+
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="unit-toggle"
+            id="unit-toggle"
+            title="Switch Celsius / Fahrenheit"
+          >
+            <span class="active" data-unit="C">°C</span>
+            <span data-unit="F">°F</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            id="btn-json-inspector"
+            title="Inspect parsed REST API JSON payload"
+          >
+            <i class="fa-solid fa-code"></i>
+            <span class="hide-sm">JSON</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            id="btn-api-settings"
+            title="Configure API provider"
+          >
+            <i class="fa-solid fa-gear"></i>
+            <span class="hide-sm">API</span>
+          </button>
+
+          <button
+            type="button"
+            class="icon-btn"
+            id="theme-toggle"
+            aria-label="Toggle dark mode"
+            title="Toggle Light / Dark Theme"
+          >
+            <i class="fa-solid fa-moon" id="theme-icon"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- Search & Quick Cities -->
+      <section class="search-section">
+        <form class="search-form" id="search-form" autocomplete="off">
+          <div class="search-input-wrap">
+            <i class="fa-solid fa-magnifying-glass search-lead-icon"></i>
+            <input
+              type="text"
+              id="city-input"
+              placeholder="Search any city globally (e.g. Coimbatore, Chennai, London, Tokyo)..."
+              aria-label="City name"
+            />
+            <div class="suggestions-list hidden" id="suggestions-list"></div>
+          </div>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-search"></i> Search
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost"
+            id="btn-locate"
+            title="Use current GPS location"
+          >
+            <i class="fa-solid fa-location-crosshairs"></i>
+            <span class="hide-sm">My Location</span>
+          </button>
+        </form>
+
+        <div class="chips-row" id="quick-cities">
+          <span class="chips-label">Quick:</span>
+          <button type="button" class="city-chip" data-city="Coimbatore">Coimbatore</button>
+          <button type="button" class="city-chip" data-city="Chennai">Chennai</button>
+          <button type="button" class="city-chip" data-city="Pudukkottai">Pudukkottai</button>
+          <button type="button" class="city-chip" data-city="Bengaluru">Bengaluru</button>
+          <button type="button" class="city-chip" data-city="London">London</button>
+          <button type="button" class="city-chip" data-city="Tokyo">Tokyo</button>
+        </div>
+
+        <div class="chips-row hidden" id="saved-cities-row">
+          <span class="chips-label"><i class="fa-solid fa-star accent"></i> Saved:</span>
+          <div class="chips-inner" id="saved-cities-list"></div>
+        </div>
+      </section>
+
+      <!-- Loading / Error Banner -->
+      <div class="status-banner hidden" id="status-banner">
+        <i class="fa-solid fa-spinner fa-spin" id="status-icon"></i>
+        <span id="status-text">Fetching live weather data...</span>
+      </div>
+
+      <!-- Weather Content -->
+      <div id="weather-view">
+        <!-- Hero Weather + City Info Card -->
+        <section class="hero-weather-card">
+          <div class="hw-left">
+            <div class="hw-badges">
+              <span class="pill-source" id="api-source-badge">
+                <span class="live-dot"></span> Open-Meteo Live
+              </span>
+              <button
+                type="button"
+                class="pin-btn"
+                id="btn-pin-city"
+                title="Save / Pin city"
+              >
+                <i class="fa-regular fa-star" id="pin-icon"></i>
+                <span id="pin-text">Save City</span>
+              </button>
+            </div>
+
+            <h1 id="cur-city">Coimbatore</h1>
+            <p class="hw-sub" id="cur-region">Tamil Nadu, India</p>
+
+            <div class="hw-temp-row">
+              <div class="hw-icon" id="cur-icon">
+                <i class="fa-solid fa-sun"></i>
+              </div>
+              <div class="hw-temp mono" id="cur-temp">--°</div>
+              <div class="hw-condition-col">
+                <div class="hw-cond" id="cur-condition">Loading...</div>
+                <div class="hw-feels" id="cur-feels">Feels like --°</div>
+                <div class="hw-minmax mono" id="cur-minmax">H: --° • L: --°</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hw-city-info">
+            <div class="ci-title">
+              <i class="fa-solid fa-city"></i> City Information
+            </div>
+            <div class="ci-grid">
+              <div>
+                <span>Local Time</span>
+                <strong class="mono" id="ci-time">--:--</strong>
+              </div>
+              <div>
+                <span>Timezone</span>
+                <strong class="mono" id="ci-tz">--</strong>
+              </div>
+              <div>
+                <span>Coordinates</span>
+                <strong class="mono" id="ci-coords">--</strong>
+              </div>
+              <div>
+                <span>Population</span>
+                <strong class="mono" id="ci-pop">—</strong>
+              </div>
+              <div>
+                <span>Elevation</span>
+                <strong class="mono" id="ci-elev">—</strong>
+              </div>
+              <div>
+                <span>Updated</span>
+                <strong class="mono" id="ci-updated">—</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6 Metrics Grid -->
+        <section class="metrics-grid" aria-label="Detailed atmospheric metrics">
+          <div class="metric-card">
+            <div class="m-icon indigo"><i class="fa-solid fa-droplet"></i></div>
+            <div>
+              <span class="m-label">Humidity</span>
+              <strong class="m-value mono" id="m-humidity">--%</strong>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="m-icon purple"><i class="fa-solid fa-wind"></i></div>
+            <div>
+              <span class="m-label">Wind Speed</span>
+              <strong class="m-value mono" id="m-wind">--</strong>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="m-icon emerald"><i class="fa-solid fa-gauge-high"></i></div>
+            <div>
+              <span class="m-label">Pressure</span>
+              <strong class="m-value mono" id="m-pressure">-- hPa</strong>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="m-icon amber"><i class="fa-solid fa-cloud"></i></div>
+            <div>
+              <span class="m-label">Cloud Cover</span>
+              <strong class="m-value mono" id="m-clouds">--%</strong>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="m-icon rose"><i class="fa-solid fa-sun-plant-wilt"></i></div>
+            <div>
+              <span class="m-label" id="m-extra-label">UV Index</span>
+              <strong class="m-value mono" id="m-extra">--</strong>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="m-icon orange"><i class="fa-regular fa-sun"></i></div>
+            <div>
+              <span class="m-label">Sunrise / Sunset</span>
+              <strong class="m-value mono m-sun" id="m-sun">-- / --</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- Hourly Curve + 7-Day Forecast -->
+        <section class="forecast-grid">
+          <div class="card hourly-card">
+            <div class="card-header">
+              <h2><i class="fa-regular fa-clock accent"></i> Next 24 Hours</h2>
+              <span class="pill-mini" id="hourly-subtitle">Temperature Curve</span>
+            </div>
+            <div class="sparkline-wrap">
+              <svg class="sparkline-svg" id="sparkline-svg" viewBox="0 0 640 150" preserveAspectRatio="none"></svg>
+            </div>
+            <div class="hourly-strip" id="hourly-strip"></div>
+          </div>
+
+          <div class="card daily-card">
+            <div class="card-header">
+              <h2><i class="fa-regular fa-calendar accent"></i> Daily Forecast</h2>
+              <span class="pill-mini" id="daily-days-label">7 Days</span>
+            </div>
+            <div class="daily-list" id="daily-list"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div>
+          Built by <strong>Hariharasudhan</strong> • Live REST API via
+          <strong>Open-Meteo</strong> (no key) &amp; optional
+          <strong>OpenWeatherMap</strong> • Python CLI in <code>main.py</code>
+        </div>
+        <div class="footer-links">
+          <a href="main.py" download>
+            <i class="fa-brands fa-python"></i> Download CLI (main.py)
+          </a>
+          <a
+            href="https://github.com/Hariharasudhan-003"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <i class="fa-brands fa-github"></i> GitHub
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- JSON Inspector Modal -->
+    <div class="modal hidden" id="json-modal" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal="json-modal"></div>
+      <div class="modal-panel modal-lg">
+        <button
+          type="button"
+          class="modal-close"
+          data-close-modal="json-modal"
+          aria-label="Close JSON inspector"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="card-header" style="padding-right: 2.4rem">
+          <h2><i class="fa-solid fa-code accent"></i> Parsed REST API JSON</h2>
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-json">
+            <i class="fa-regular fa-copy"></i> Copy JSON
+          </button>
+        </div>
+        <pre class="json-viewer" id="json-viewer">{}</pre>
+      </div>
+    </div>
+
+    <!-- API Settings Modal -->
+    <div class="modal hidden" id="api-modal" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-close-modal="api-modal"></div>
+      <div class="modal-panel modal-sm">
+        <button
+          type="button"
+          class="modal-close"
+          data-close-modal="api-modal"
+          aria-label="Close API settings"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <h3><i class="fa-solid fa-plug accent"></i> Weather API Settings</h3>
+        <p class="modal-sub">
+          By default, this app uses <strong>Open-Meteo</strong> (free, live, no API key needed).
+          Optionally enter your own <strong>OpenWeatherMap</strong> key (saved only in your browser).
+        </p>
+        <form id="api-form">
+          <div class="form-group">
+            <label for="owm-key-input">OpenWeatherMap API Key (optional)</label>
+            <input
+              type="text"
+              id="owm-key-input"
+              placeholder="Leave blank to use Open-Meteo"
+              autocomplete="off"
+            />
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" id="btn-reset-api">Use Open-Meteo</button>
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
